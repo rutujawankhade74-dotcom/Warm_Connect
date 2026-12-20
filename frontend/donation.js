@@ -4,28 +4,36 @@ const DONATION_API = "http://localhost:5000/api/donations";
 const donationForm = document.getElementById("donationForm");
 const donationMessage = document.getElementById("donationMessage");
 
+// Check donor login when the donation form is submitted
 donationForm.addEventListener("submit", async (e) => {
-
     e.preventDefault();
 
-    // Check donor login
     const token = localStorage.getItem("token");
     const userData = localStorage.getItem("user");
 
     if (!token || !userData) {
-        alert("Please login as a donor before submitting a donation.");
+        alert("Please login using your Donor account first.");
         window.location.href = "auth.html";
         return;
     }
 
-    const user = JSON.parse(userData);
+    let user;
 
-    if (user.role !== "donor") {
-        alert("Only donors can submit donations.");
+    try {
+        user = JSON.parse(userData);
+    } catch (error) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        alert("Please login again.");
+        window.location.href = "auth.html";
         return;
     }
 
-    // Collect form data
+    if (user.role !== "donor") {
+        alert("Only Donors can submit donations. Please login with a Donor account.");
+        return;
+    }
+
     const donationData = {
         itemName: document.getElementById("itemName").value.trim(),
         description: document.getElementById("description").value.trim(),
@@ -35,30 +43,24 @@ donationForm.addEventListener("submit", async (e) => {
     };
 
     try {
-
         donationMessage.textContent = "Submitting donation...";
 
         const response = await fetch(DONATION_API, {
-
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`
             },
-
             body: JSON.stringify(donationData)
-
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.message || "Donation submission failed");
+            throw new Error(data.message || "Donation submission failed.");
         }
 
-        donationMessage.textContent =
-            "Donation submitted successfully!";
+        donationMessage.textContent = "Donation submitted successfully!";
 
         donationForm.reset();
 
@@ -67,9 +69,6 @@ donationForm.addEventListener("submit", async (e) => {
         }, 1500);
 
     } catch (error) {
-
         donationMessage.textContent = error.message;
-
     }
-
 });

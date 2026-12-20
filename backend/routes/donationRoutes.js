@@ -1,6 +1,6 @@
 
 const express = require("express");
-const Donation = require("../models/Donation");
+const Donation = require("../models/donation");
 const { protect, authorizeRoles } = require("../middleware/authMiddleware");
 
 const router = express.Router();
@@ -33,7 +33,14 @@ router.post(
                 description,
                 category,
                 quantity,
-                pickupAddress
+                pickupAddress,
+                status: "Pending",
+                statusHistory: [
+                    {
+                        status: "Pending",
+                        updatedAt: new Date()
+                    }
+                ]
             });
 
             res.status(201).json({
@@ -76,7 +83,7 @@ router.get(
     }
 );
 
-// 3. NGO VIEW ALL DONATIONS
+// 3. NGO AND ADMIN VIEW ALL DONATIONS
 router.get(
     "/",
     protect,
@@ -101,7 +108,7 @@ router.get(
     }
 );
 
-// 4. NGO UPDATE DONATION STATUS
+// 4. UPDATE DONATION STATUS AND RECORD HISTORY
 router.patch(
     "/:id/status",
     protect,
@@ -124,17 +131,24 @@ router.patch(
                 });
             }
 
-            const donation = await Donation.findByIdAndUpdate(
-                req.params.id,
-                { status },
-                { new: true, runValidators: true }
-            );
+            const donation = await Donation.findById(req.params.id);
 
             if (!donation) {
                 return res.status(404).json({
                     success: false,
                     message: "Donation not found"
                 });
+            }
+
+            if (donation.status !== status) {
+                donation.status = status;
+
+                donation.statusHistory.push({
+                    status: status,
+                    updatedAt: new Date()
+                });
+
+                await donation.save();
             }
 
             res.json({
@@ -151,5 +165,35 @@ router.patch(
         }
     }
 );
+// 5. DELETE DONATION (Admin only)
+router.delete(
+    "/:id",
+    protect,
+    authorizeRoles("admin"),
+    async (req, res) => {
+        try {
+            const donation = await Donation.findByIdAndDelete(
+                req.params.id
+            );
 
+            if (!donation) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Donation not found"
+                });
+            }
+
+            res.json({
+                success: true,
+                message: "Donation deleted successfully!"
+            });
+
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: error.message
+            });
+        }
+    }
+);
 module.exports = router;

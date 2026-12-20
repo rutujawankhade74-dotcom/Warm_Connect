@@ -131,9 +131,13 @@ loginForm.addEventListener("submit", async (event) => {
 
         // Redirect according to user role
         if (data.user.role === "donor") {
-            window.location.href = "donor-dashboard.html";
-        } else if (data.user.role === "ngo") {
-            window.location.href = "ngo-dashboard.html";
+            window.location.href = "donor_dashboard.html";
+        } 
+        else if (data.user.role === "ngo") {
+            window.location.href = "ngo_dashboard.html";
+        }
+        else if (data.user.role === "admin") {
+            window.location.href = "admin_dashboard.html";
         }
 
     } catch (error) {

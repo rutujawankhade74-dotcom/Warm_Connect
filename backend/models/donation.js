@@ -53,8 +53,22 @@ const donationSchema = new mongoose.Schema(
                 "Rejected"
             ],
             default: "Pending"
+        },
+        statusHistory: [
+    {
+        status: {
+            type: String,
+            enum: ["Pending", "Accepted", "Picked Up", "Delivered", "Rejected"]
+        },
+        updatedAt: {
+            type: Date,
+            default: Date.now
         }
+    }
+],
+        
     },
+    
     {
         timestamps: true
     }
